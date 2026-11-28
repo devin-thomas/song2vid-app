@@ -30,6 +30,8 @@ The same app on Windows 10 or 11, 64-bit.
 
 [ ](https://song2vid.pages.dev/screenshots/win-main-16x9-fit-light.webp) The same choices as on a Mac. [ ](https://song2vid.pages.dev/screenshots/win-9x16-fit-light.webp) 9:16 for vertical video. [ ](https://song2vid.pages.dev/screenshots/win-codec-hevc-light.webp) HEVC on computers that can make it. [ ](https://song2vid.pages.dev/screenshots/win-video-saved-light.webp) Saved, with Show in File Explorer.
 
+[](https://song2vid.pages.dev/screenshots/command-make-win.webp) The same command on Windows uses the NVIDIA encoder when the PC has one. [](https://song2vid.pages.dev/screenshots/command-frame-win.webp) A frame from the video it made.
+
 ## Or ask your agent to do it
 
 `Use Song2Vid to make a video from my song and image. Instructions: https://song2vid.pages.dev/agent.md`
