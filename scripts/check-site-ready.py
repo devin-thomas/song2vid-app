@@ -157,9 +157,11 @@ def main(site, version):
     for label, asset in (("Download for Mac", f"Song2Vid-{version}.zip"), ("Download for Windows", f"Song2Vid-{version}-windows-x64.zip")):
         if not re.search(r'<a [^>]*href="' + re.escape(release + asset) + r'"[^>]*>' + re.escape(label) + "</a>", home):
             problem(f"index.html must have a '{label}' link to {release}{asset}")
-    # HEVC is mentioned once on the download page (SPEC section 30).
-    if home.count("HEVC") != 1:
-        problem(f"index.html must mention HEVC exactly once (found {home.count('HEVC')})")
+    # HEVC is mentioned once on the download page outside the screenshots, whose captions and
+    # alt text name what each picture shows (SPEC section 30).
+    copy = re.sub(r'<section class="shots".*?</section>', "", home, flags=re.S)
+    if copy.count("HEVC") != 1:
+        problem(f"index.html must mention HEVC exactly once outside the screenshots (found {copy.count('HEVC')})")
     for needle in ("Exit statuses and error codes", "image_not_found"):
         if needle not in docs:
             problem(f"docs/index.html does not contain '{needle}'")

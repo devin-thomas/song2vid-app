@@ -12,6 +12,24 @@ Requires Windows 10 or 11, 64-bit
 
 Free · Version 1.2.0
 
+## Screenshots
+
+Song2Vid 1.2.0 on a Mac.
+
+[ ](https://song2vid.pages.dev/screenshots/mac12-main-16x9-fit-light.webp) Choose a song and an image, pick a frame shape, resolution and codec, and the preview shows the video's frame.
+
+[ ](https://song2vid.pages.dev/screenshots/mac12-9x16-fit-light.webp) 9:16 for vertical video, with the whole image kept. [ ](https://song2vid.pages.dev/screenshots/mac12-codec-hevc-light.webp) HEVC makes smaller files on computers that can make it. [ ](https://song2vid.pages.dev/screenshots/mac12-video-saved-hevc-light.webp) Make Video saves an MP4 and offers to show it in Finder.
+
+### The song2vid command
+
+[](https://song2vid.pages.dev/screenshots/command-make-hevc.webp) Make a video from the terminal with `song2vid make`. See the [command docs](https://song2vid.pages.dev/docs/). [](https://song2vid.pages.dev/screenshots/command-frame-hevc.webp) A frame from the video it made.
+
+### Song2Vid for Windows
+
+The same app on Windows 10 or 11, 64-bit.
+
+[ ](https://song2vid.pages.dev/screenshots/win-main-16x9-fit-light.webp) The same choices as on a Mac. [ ](https://song2vid.pages.dev/screenshots/win-9x16-fit-light.webp) 9:16 for vertical video. [ ](https://song2vid.pages.dev/screenshots/win-codec-hevc-light.webp) HEVC on computers that can make it. [ ](https://song2vid.pages.dev/screenshots/win-video-saved-light.webp) Saved, with Show in File Explorer.
+
 ## Or ask your agent to do it
 
 `Use Song2Vid to make a video from my song and image. Instructions: https://song2vid.pages.dev/agent.md`
@@ -34,4 +52,4 @@ Song2Vid makes H.264 videos, and HEVC videos on computers that can make them.
 
 ---
 
-This is the Markdown copy of https://song2vid.pages.dev/. Updated 2026-11-25.
+This is the Markdown copy of https://song2vid.pages.dev/. Updated 2026-11-28.
