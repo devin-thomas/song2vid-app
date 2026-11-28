@@ -64,6 +64,9 @@ pub enum Failure {
     DiskFull,
     /// FFmpeg could not make it.
     Failed,
+    /// The Encoder failed while encoding the group, before any of the video was written: the
+    /// command may fall back to the next Encoder once (SPEC section 23).
+    EncoderFailed,
 }
 
 /// The frames the video has: one per 1/30 second, enough to cover the whole song.
@@ -197,10 +200,12 @@ pub fn mux_arguments(job: &Job, group: &Path, output: &Path) -> Vec<OsString> {
         "-1",
         "-c:v",
         "copy",
-        "-c:a",
-        "aac",
-        "-b:a",
     ]));
+    // HEVC is tagged `hvc1` so QuickTime, Photos and browsers play it (SPEC section 23).
+    if job.codec == Codec::Hevc {
+        arguments.extend(words(&["-tag:v", "hvc1"]));
+    }
+    arguments.extend(words(&["-c:a", "aac", "-b:a"]));
     arguments.push(OsString::from(target.bit_rate.to_string()));
     arguments.push(OsString::from("-ar"));
     arguments.push(OsString::from(target.sample_rate.to_string()));
@@ -287,7 +292,7 @@ pub fn make(
     )?;
 
     let group: Vec<OsString> =
-        group_arguments(job, files.still, files.group).ok_or(Failure::Failed)?;
+        group_arguments(job, files.still, files.group).ok_or(Failure::EncoderFailed)?;
     check(
         run_tool_streaming(
             &job.tools.ffmpeg,
@@ -297,7 +302,13 @@ pub fn make(
             None,
         ),
         cancel,
-    )?;
+    )
+    .map_err(|failure: Failure| -> Failure {
+        match failure {
+            Failure::Failed => Failure::EncoderFailed,
+            other => other,
+        }
+    })?;
 
     let mux: Vec<OsString> = mux_arguments(job, files.group, files.output);
     let mut reader: ProgressReader = ProgressReader::new(job.audio.duration);

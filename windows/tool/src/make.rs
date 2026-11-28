@@ -106,7 +106,7 @@ fn execute(
         options.overwrite,
     )?;
     check_cancel(cancel)?;
-    let encoder: Encoder = encoder::choose(options.codec, &context.environment)?;
+    let encoder: Encoder = encoder::choose(options.codec, &context.environment, tools)?;
     check_cancel(cancel)?;
 
     let mut report: MakeReport = MakeReport {
@@ -139,32 +139,50 @@ fn execute(
     let still_path: PathBuf = plain_path(still.path());
     let group_path: PathBuf = plain_path(group.path());
     let temporary_path: PathBuf = plain_path(temporary.path());
-    let job: Job = Job {
-        tools,
-        picture_path: &image_path,
-        picture: &picture,
-        audio_path: &audio_path,
-        audio: &audio,
-        frame: &report.frame,
-        codec: options.codec,
-        encoder,
-    };
     let files: Files = Files {
         still: &still_path,
         group: &group_path,
         output: &temporary_path,
     };
-    let mut on_fraction = |fraction: f64| -> () { reporter.encoding(fraction) };
-    encode::make(&job, &files, cancel, &mut on_fraction).map_err(
-        |failure: Failure| -> CommandError {
-            match failure {
-                Failure::Cancelled => CommandError::cancelled(),
-                Failure::ToolsMissing => CommandError::tools_missing(),
-                Failure::DiskFull => CommandError::disk_full(),
-                Failure::Failed => CommandError::export_failed(),
+    let to_error = |failure: Failure| -> CommandError {
+        match failure {
+            Failure::Cancelled => CommandError::cancelled(),
+            Failure::ToolsMissing => CommandError::tools_missing(),
+            Failure::DiskFull => CommandError::disk_full(),
+            Failure::Failed | Failure::EncoderFailed => CommandError::export_failed(),
+        }
+    };
+    let mut used: Encoder = encoder;
+    loop {
+        let job: Job = Job {
+            tools,
+            picture_path: &image_path,
+            picture: &picture,
+            audio_path: &audio_path,
+            audio: &audio,
+            frame: &report.frame,
+            codec: options.codec,
+            encoder: used,
+        };
+        let mut on_fraction = |fraction: f64| -> () { reporter.encoding(fraction) };
+        match encode::make(&job, &files, cancel, &mut on_fraction) {
+            Ok(()) => break,
+            // The Encoder failed before any of the video was written: try the next one, once.
+            Err(Failure::EncoderFailed) if !report.encoder_fallback => {
+                check_cancel(cancel)?;
+                let Some(next) =
+                    encoder::fallback(options.codec, used, &context.environment, tools)
+                else {
+                    return Err(CommandError::export_failed());
+                };
+                used = next;
+                report.encoder = next;
+                report.encoder_fallback = true;
+                reporter.set_encoder(next.json_name());
             }
-        },
-    )?;
+            Err(failure) => return Err(to_error(failure)),
+        }
+    }
     drop(still);
     drop(group);
 

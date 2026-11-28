@@ -3,8 +3,10 @@
 
 use crate::check;
 use crate::context::Context;
-use crate::error::{status, CommandError, CommandOutput, ErrorCode};
+use crate::encoder;
+use crate::error::{status, CommandError, CommandOutput};
 use crate::help::help_text;
+use crate::json::{JsonKey, JsonValue};
 use crate::make;
 use crate::make_options::MakeOptions;
 use crate::options::{
@@ -36,7 +38,7 @@ pub fn run(arguments: &[Argument], context: &Context) -> CommandOutput {
         },
         CommandName::Encoders => {
             if line.operands.is_empty() {
-                not_built_yet(line.has(CommandOption::Json))
+                encoders(line.has(CommandOption::Json), context)
             } else {
                 let problem: UsageProblem = UsageProblem::new(
                     "encoders takes no files.",
@@ -54,14 +56,53 @@ fn usage_failure(problem: &UsageProblem) -> CommandOutput {
     CommandOutput::failure(&CommandError::from_usage(problem), problem.json_requested)
 }
 
-/// `encoders` is written in S2V-027. Until then it says so, with the export failure status, so
-/// nothing mistakes it for an answer.
-fn not_built_yet(json: bool) -> CommandOutput {
-    let error: CommandError = CommandError::new(
-        ErrorCode::ExportFailed,
-        "This build of song2vid.exe can't make videos yet.",
-    );
-    CommandOutput::failure(&error, json)
+/// `song2vid encoders` (SPEC section 24.2): which Codecs this computer can make, and with which
+/// Encoder. It reads no files and writes none.
+fn encoders(json: bool, context: &Context) -> CommandOutput {
+    let Some(tools) = context.tools() else {
+        return CommandOutput::failure(&CommandError::tools_missing(), json);
+    };
+    let found: encoder::Found = encoder::find_all(&context.environment, tools);
+    let entry = |chosen: Option<encoder::Encoder>| -> JsonValue {
+        JsonValue::Object(vec![
+            (JsonKey::Available, JsonValue::Bool(chosen.is_some())),
+            (
+                JsonKey::Encoder,
+                chosen.map_or(JsonValue::Null, |encoder: encoder::Encoder| -> JsonValue {
+                    JsonValue::String(String::from(encoder.json_name()))
+                }),
+            ),
+        ])
+    };
+    if json {
+        let result: JsonValue = JsonValue::line_of_type(
+            "result",
+            vec![
+                (
+                    JsonKey::Command,
+                    JsonValue::String(String::from("encoders")),
+                ),
+                (
+                    JsonKey::Codecs,
+                    JsonValue::Object(vec![
+                        (JsonKey::H264, entry(found.h264)),
+                        (JsonKey::Hevc, entry(found.hevc)),
+                    ]),
+                ),
+            ],
+        );
+        return CommandOutput::success(result.line());
+    }
+    let describe = |chosen: Option<encoder::Encoder>| -> &'static str {
+        chosen.map_or("not available on this computer", encoder::Encoder::title)
+    };
+    CommandOutput::success(format!(
+        "H.264: {}
+HEVC: {}
+",
+        describe(found.h264),
+        describe(found.hevc)
+    ))
 }
 
 /// The options that stand on their own: help, version, repo, skill, update.

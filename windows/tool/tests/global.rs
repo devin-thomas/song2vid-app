@@ -3,7 +3,9 @@
 
 mod common;
 
-use common::{bare_copy, json_line, run, run_in, Run, FOLDER_MARKER, SKILL_TEXT};
+use common::{
+    bare_copy, json_line, run, run_in, skip_without_helpers, Run, FOLDER_MARKER, SKILL_TEXT,
+};
 
 const USAGE_ERROR: &str = "Unknown option. Run 'song2vid --help'.\n";
 
@@ -280,7 +282,7 @@ fn update_over_http_reaches_a_stub_on_this_computer() -> () {
 }
 
 #[test]
-fn make_and_encoders_check_their_usage_and_encoders_says_it_is_not_built_yet() -> () {
+fn make_and_encoders_check_their_usage_and_encoders_answers_within_five_seconds() -> () {
     let usage: Run = run(&["make", "a.wav", "b.png", "-s", "5:4", "-j"], &[], None);
     assert_eq!(usage.status, 2);
     assert_eq!(
@@ -290,11 +292,49 @@ fn make_and_encoders_check_their_usage_and_encoders_says_it_is_not_built_yet() -
     assert_eq!(run(&["make", "a.wav", "b.png", "-wn"], &[], None).status, 2);
     assert_eq!(run(&["make", "a.wav"], &[], None).status, 2);
     assert_eq!(run(&["encoders", "unused", "-j"], &[], None).status, 2);
-    // `make` is S2V-026's (tests/make.rs); `encoders` is S2V-027's.
-    let result: Run = run(&["encoders"], &[], None);
-    assert_eq!(result.status, 5);
-    assert_eq!(
-        result.stderr,
-        "This build of song2vid.exe can't make videos yet.\n"
+    if skip_without_helpers() {
+        return;
+    }
+    let started: std::time::Instant = std::time::Instant::now();
+    let result: Run = run(&["encoders", "-j"], &[("SONG2VID_TEST_ENCODER", "")], None);
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    assert_eq!(result.status, 0, "{}", result.both());
+    let line = json_line(&result.stdout);
+    assert_eq!(line["command"], "encoders");
+    // Every Windows PC has Microsoft's software H.264 encoder at the end of the order.
+    assert_eq!(line["codecs"]["h264"]["available"], true);
+    for codec in ["h264", "hevc"] {
+        let entry = &line["codecs"][codec];
+        let encoder = &entry["encoder"];
+        assert_eq!(
+            entry["available"].as_bool().unwrap(),
+            !encoder.is_null(),
+            "{codec}"
+        );
+        if !encoder.is_null() {
+            assert!(["nvenc", "media_foundation", "software"].contains(&encoder.as_str().unwrap()));
+        }
+    }
+    // Software is never an HEVC Encoder.
+    assert_ne!(line["codecs"]["hevc"]["encoder"], "software");
+    let forced: Run = run(
+        &["encoders", "-j"],
+        &[("SONG2VID_TEST_ENCODER", "software")],
+        None,
     );
+    let forced_line = json_line(&forced.stdout);
+    assert_eq!(forced_line["codecs"]["h264"]["encoder"], "software");
+    assert_eq!(forced_line["codecs"]["hevc"]["available"], false);
+    let text: Run = run(
+        &["encoders"],
+        &[("SONG2VID_TEST_ENCODER", "software")],
+        None,
+    );
+    assert_eq!(
+        text.stdout,
+        "H.264: software encoder
+HEVC: not available on this computer
+"
+    );
+    assert_eq!(text.stderr, "");
 }

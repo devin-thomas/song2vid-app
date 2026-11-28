@@ -172,10 +172,17 @@ fn the_checks_come_in_the_order_the_mac_command_makes_them() -> () {
         ]),
         (4, "output_not_writable".into())
     );
-    // The Codec is checked after the output and before encoding.
+    // The Codec is checked after the output and before encoding: with only the software
+    // Encoder, HEVC can't be made.
+    let hevc: Run = run(
+        &["make", "song.wav", "cover.png", "-C", "hevc", "-j"],
+        &[("SONG2VID_TEST_ENCODER", "software")],
+        Some(&work.folder),
+    );
+    assert_eq!(hevc.status, 3, "{}", hevc.both());
     assert_eq!(
-        code(&["make", "song.wav", "cover.png", "-C", "hevc", "-j"]),
-        (3, "codec_unavailable".into())
+        final_line(&hevc.stdout)["error"]["code"],
+        "codec_unavailable"
     );
     assert_eq!(
         code(&[
@@ -250,16 +257,36 @@ fn the_test_encoder_seam_forces_one_encoder_and_a_missing_one_is_unavailable() -
     let software: Run = forced("software", "h264");
     assert_eq!(software.status, 0, "{}", software.both());
     assert_eq!(json_line(&software.stdout)["encoder"], "software");
-    // HEVC has no software step, and the hardware steps are S2V-027's.
-    for word in ["software", "nvenc", "media_foundation"] {
-        let result: Run = forced(word, "hevc");
-        assert_eq!(result.status, 3, "{word}: {}", result.both());
+    // HEVC has no software step. A forced hardware Encoder is used when this PC has it (what
+    // `encoders` says) and is codec_unavailable when it does not.
+    let unavailable = |result: &Run| -> () {
+        assert_eq!(result.status, 3, "{}", result.both());
         let line = final_line(&result.stdout);
         assert_eq!(line["error"]["code"], "codec_unavailable");
         assert_eq!(
             line["error"]["message"],
             "This computer can't make HEVC videos."
         );
+    };
+    unavailable(&forced("software", "hevc"));
+    for word in ["nvenc", "media_foundation"] {
+        let found = json_line(
+            &run(
+                &["encoders", "-j"],
+                &[("SONG2VID_TEST_ENCODER", word)],
+                None,
+            )
+            .stdout,
+        );
+        let result: Run = forced(word, "hevc");
+        if found["codecs"]["hevc"]["available"] == true {
+            assert_eq!(result.status, 0, "{word}: {}", result.both());
+            let line = json_line(&result.stdout);
+            assert_eq!(line["encoder"], word);
+            assert_eq!(line["codec"], "hevc");
+        } else {
+            unavailable(&result);
+        }
     }
 }
 

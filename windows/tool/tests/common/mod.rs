@@ -327,7 +327,10 @@ pub fn run_in(
             command.env(name, value);
         }
     }
-    let extras: BTreeMap<&str, &str> = extra.iter().copied().collect();
+    // Results must not depend on the PC's graphics hardware, so every run uses the software
+    // Encoder unless the test names another (an empty word means the real order).
+    let mut extras: BTreeMap<&str, &str> = BTreeMap::from([("SONG2VID_TEST_ENCODER", "software")]);
+    extras.extend(extra.iter().copied());
     for (name, value) in extras {
         command.env(name, value);
     }
