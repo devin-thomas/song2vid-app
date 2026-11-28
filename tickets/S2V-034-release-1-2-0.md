@@ -27,3 +27,8 @@ Song2Vid 1.2.0 is public for Mac and Windows and proven by a clean install and f
 S2V-033.
 
 ## Comments
+
+- 2026-11-28 (builder): Released. https://github.com/devin-thomas/song2vid-app/releases/tag/v1.2.0 with `Song2Vid-1.2.0.zip` (universal, ad hoc signed, built on mini3 by `scripts/build-release-zip.sh`) and `Song2Vid-1.2.0-windows-x64.zip`, each with its SHA-256 file and in the notes. `main` at the release, tag `v1.2.0`, site deployed to production from `main`; the live `index.html` and `agent.md` equal `main`, and both `releases/latest/download/` links answer 200.
+  - Site checks on mini3: `check-site-ready.py site 1.2.0`, `check-site.sh` and `test-check-site.sh` with the 1.2.0 Mac command pass; the Mac `--skill` equals `site/agent.md`. The bounded page recheck passes 92 of 92 and every screenshot loads in Chromium and WebKit.
+  - Windows agent proof on Titan: a new headless Claude Code session (Haiku, API key, clean environment) given only the page's prompt and two file names made a 480p 1:1 HEVC video with NVENC (exit 0; ffprobe: hevc Main, hvc1, 480x480, 137.2 s) and reported exit 1 and `image_not_found` for the missing image. Song2Vid was already installed there, so the session skipped the install steps.
+  - Not done: the DeskMini release check under a new Windows user, the Mac section 18 release check at 1.2.0, `--update` from a 1.1.0 command, and the separate-agent site proof.
