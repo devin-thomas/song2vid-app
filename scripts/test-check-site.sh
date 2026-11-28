@@ -41,7 +41,7 @@ case_ "Windows requirement missing" "p=d/'index.html'; p.write_text(p.read_text(
 case_ "Windows download missing" "p=d/'index.html'; p.write_text(p.read_text().replace('Song2Vid-1.2.0-windows-x64.zip','Song2Vid-windows.zip'))" "must have a 'Download for Windows' link"
 case_ "skill on the page differs" "p=d/'index.html'; p.write_text(p.read_text().replace('name: song2vid','name: song2video',1))" "the skill shown on index.html differs from agent.md"
 case_ "skill download missing" "p=d/'index.html'; p.write_text(p.read_text().replace(' download=\"SKILL.md\"',''))" "skill section is missing"
-case_ "HEVC mentioned twice""p=d/'index.html'; p.write_text(p.read_text().replace('Free · Version','Free · HEVC · Version',1))" "must mention HEVC exactly once"
+case_ "HEVC mentioned twice" "p=d/'index.html'; p.write_text(p.read_text().replace('Free · Version','Free · HEVC · Version',1))" "must mention HEVC exactly once"
 case_ "help option missing from docs" "p=d/'docs/index.html'; p.write_text(p.read_text().replace('<code>--cancel-on-eof</code>','<code>--cancel-eof</code>'))" "does not mention --cancel-on-eof"
 case_ "macOS missing" "p=d/'index.html'; p.write_text(p.read_text().replace('Requires macOS 14 or later','Needs a Mac'))" "requires macOS 14 or later"
 case_ "error code missing from docs" "p=d/'docs/index.html'; p.write_text(p.read_text().replace('image_not_found','image_gone'))" "does not contain 'image_not_found'"
