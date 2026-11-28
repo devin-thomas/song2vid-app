@@ -10,6 +10,7 @@ site/index.html and site/docs/index.html are the source. Never edit the generate
 Python 3 standard library only.
 """
 import argparse
+import html
 import re
 import sys
 from html.parser import HTMLParser
@@ -250,16 +251,36 @@ def markdown_for(page_html, facts):
     return (text + f"\n\n---\n\nThis is the Markdown copy of {facts.canonical}. Updated {facts.updated}.\n")
 
 
+SKILL_START, SKILL_END = "<!-- skill:start -->", "<!-- skill:end -->"
+# Generated files keep LF endings on every system (Windows Python would otherwise write CRLF).
+LF = chr(10)
+
+
+def embed_skill(site):
+    """Puts the skill, unchanged apart from HTML escaping, into the download page's skill section."""
+    page = Path(site) / "index.html"
+    html_text = page.read_text(encoding="utf-8")
+    start, end = html_text.find(SKILL_START), html_text.find(SKILL_END)
+    if start < 0 or end < start:
+        raise SystemExit("build-site: index.html has no skill markers")
+    skill = (Path(site) / "agent.md").read_text(encoding="utf-8")
+    filled = html_text[:start + len(SKILL_START)] + html.escape(skill, quote=False) + html_text[end:]
+    if filled != html_text:
+        page.write_text(filled, encoding="utf-8", newline=LF)
+
+
 def build(site, out):
     site, out = Path(site), Path(out)
     out.mkdir(parents=True, exist_ok=True)
+    if out == site:
+        embed_skill(site)
     facts = {}
     for page, address, copy in PAGES:
         source = (site / page).read_text(encoding="utf-8")
         f = PageFacts()
         f.feed(source)
         facts[page] = f
-        (out / copy).write_text(markdown_for(source, f), encoding="utf-8")
+        (out / copy).write_text(markdown_for(source, f), encoding="utf-8", newline=LF)
 
     home = facts["index.html"]
     docs = facts["docs/index.html"]
@@ -282,7 +303,7 @@ def build(site, out):
 
 - [Source code and releases]({REPO})
 """
-    (out / "llms.txt").write_text(llms, encoding="utf-8")
+    (out / "llms.txt").write_text(llms, encoding="utf-8", newline=LF)
 
     urls = "".join(
         f"  <url><loc>{BASE}{address}</loc><lastmod>{facts[page].updated}</lastmod></url>\n"
@@ -290,7 +311,7 @@ def build(site, out):
     )
     sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n'
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
-    (out / "sitemap.xml").write_text(sitemap, encoding="utf-8")
+    (out / "sitemap.xml").write_text(sitemap, encoding="utf-8", newline=LF)
 
 
 def main():

@@ -36,6 +36,28 @@ The same app on Windows 10 or 11, 64-bit.
 
 `Use Song2Vid to make a video from my song and image. Instructions: https://song2vid.pages.dev/agent.md`
 
+## The Song2Vid skill
+
+The skill teaches an agent to make a video with Song2Vid, by the command or by the app's window, on a Mac or on Windows. It is the same text as the Agent Guide the prompt above points to, and the installed command prints it with `song2vid --skill`.
+
+[Download SKILL.md](https://song2vid.pages.dev/agent.md)
+
+### Install it for your agent
+
+Claude Code reads skills from `~/.claude/skills/song2vid/SKILL.md`, and Codex from `~/.codex/skills/song2vid/SKILL.md`. Save the file there, or let the installed command write it.
+
+On a Mac, in Terminal:
+
+```
+mkdir -p ~/.claude/skills/song2vid && song2vid --skill > ~/.claude/skills/song2vid/SKILL.md
+```
+
+On Windows, in PowerShell:
+
+```
+New-Item -ItemType Directory -Force "$HOME\.claude\skills\song2vid" | Out-Null; cmd /c 'song2vid --skill > "%USERPROFILE%\.claude\skills\song2vid\SKILL.md"'
+```
+
 ## How to get started
 
 ### On a Mac

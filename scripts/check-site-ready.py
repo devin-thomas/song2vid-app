@@ -5,6 +5,7 @@
 
 Every problem is printed on its own line; the exit status is 1 if there is any. Python 3 standard library only.
 """
+import html
 import importlib.util
 import re
 import subprocess
@@ -82,7 +83,7 @@ def main(site, version):
 
     # 1. The allowlist: only listed files, and every listed file exists.
     listed = set(build_site.allowlist())
-    present = {str(p.relative_to(site)) for p in site.rglob("*") if p.is_file()}
+    present = {p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()}
     for extra in sorted(present - listed):
         problem(f"{extra} is in the site folder but not on the publish list in scripts/build-site.py")
     for missing in sorted(listed - present):
@@ -158,10 +159,23 @@ def main(site, version):
         if not re.search(r'<a [^>]*href="' + re.escape(release + asset) + r'"[^>]*>' + re.escape(label) + "</a>", home):
             problem(f"index.html must have a '{label}' link to {release}{asset}")
     # HEVC is mentioned once on the download page outside the screenshots, whose captions and
-    # alt text name what each picture shows (SPEC section 30).
-    copy = re.sub(r'<section class="shots".*?</section>', "", home, flags=re.S)
+    # alt text name what each picture shows, and outside the skill, which is shown in full
+    # (SPEC section 30).
+    copy = re.sub(r'<section class="(shots|skill)".*?</section>', "", home, flags=re.S)
     if copy.count("HEVC") != 1:
-        problem(f"index.html must mention HEVC exactly once outside the screenshots (found {copy.count('HEVC')})")
+        problem(f"index.html must mention HEVC exactly once outside the screenshots and the skill (found {copy.count('HEVC')})")
+    # The skill section shows the skill in full, exactly as skills/song2vid/SKILL.md (and agent.md) has it,
+    # with a download of it and the install line for each system (SPEC section 30).
+    shown = re.search(r"<!-- skill:start -->(.*?)<!-- skill:end -->", home, flags=re.S)
+    agent_md = (site / "agent.md").read_text(encoding="utf-8") if (site / "agent.md").is_file() else ""
+    if not shown:
+        problem("index.html has no skill section with the skill in full")
+    elif html.unescape(shown.group(1)) != agent_md:
+        problem("the skill shown on index.html differs from agent.md. Run: python3 -I scripts/build-site.py")
+    for needle in ('href="/agent.md" download="SKILL.md"', "song2vid --skill &gt; ~/.claude/skills/song2vid/SKILL.md",
+                   "%USERPROFILE%\\.claude\\skills\\song2vid\\SKILL.md"):
+        if needle not in home:
+            problem(f"index.html's skill section is missing '{needle}'")
     for needle in ("Exit statuses and error codes", "image_not_found"):
         if needle not in docs:
             problem(f"docs/index.html does not contain '{needle}'")
