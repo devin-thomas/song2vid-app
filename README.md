@@ -59,4 +59,4 @@ song2vid make song.mp3 cover.png -s 1:1 -r 480p
 
 ## Licence
 
-[MIT](LICENSE), copyright 2026 devin.
+[MIT](LICENSE), copyright 2026 Devin Thomas.
