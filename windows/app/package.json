@@ -62,6 +62,7 @@
     "@uppercut-labs/electron-control-channel": "0.1.0",
     "@uppercut-labs/electron-private-memory": "0.1.0",
     "@uppercut-labs/electron-qa-measurements": "0.1.1",
+    "@uppercut-labs/third-party-notices": "1.0.1",
     "@vitejs/plugin-react": "6.3.0",
     "babel-plugin-react-compiler": "1.0.0",
     "electron": "45.3.2",
