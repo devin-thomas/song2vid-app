@@ -2,9 +2,10 @@
 #   windows\release\make-zip.ps1 -Out <folder>
 # The folder must be outside the repo. The whole Windows release, on Titan:
 #   1. windows/ffmpeg/build.sh on the Mac with Docker; copy its staging folder here.
-#   2. windows\release\notices.ps1 -FFmpegNotice <staging>\THIRD-PARTY-NOTICES.txt
+#   2. in windows\app: pnpm install; then
+#      windows\release\notices.ps1 -FFmpegNotice <staging>\THIRD-PARTY-NOTICES.txt
 #   3. cargo build --release in windows\tool
-#   4. in windows\app: pnpm install, pnpm build, pnpm icon, node scripts/stage.ts tool win32-x64
+#   4. in windows\app: pnpm build, pnpm icon, node scripts/stage.ts tool win32-x64
 #      ..\tool\target\release\song2vid.exe, and stage.ts helper for ffmpeg and ffprobe
 #   5. pnpm package:win, then pnpm fuses:check win32-x64
 #   6. this script
